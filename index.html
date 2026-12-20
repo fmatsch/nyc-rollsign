@@ -64,6 +64,12 @@ main{width:min(1330px,100%);margin:auto;padding:43px clamp(16px,4vw,48px) 25px}.
 .maker-swatch:hover{background:var(--swatch);transform:scale(1.09)}.maker-swatch.active{border-color:var(--swatch);box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--accent)}
 .maker-colors{grid-template-columns:repeat(2,minmax(0,1fr))}.maker-color-control{display:flex;align-items:center;gap:8px;margin-top:7px;padding:5px;background:#111713;border:1px solid #435149;border-radius:7px;min-height:42px}
 .maker-color-control input[type="color"]{width:33px;height:30px;padding:0;border:0;background:transparent;cursor:pointer;flex:none}.maker-color-control span{font:12px var(--mono);color:#e4ecdf}.maker-color-control .text-btn{padding:4px;margin-left:auto;font:12px Arial,sans-serif}
+@media(min-width:801px){.maker-preview-panel{align-self:start;position:sticky;top:16px;min-height:440px}}
+.maker-branches{display:grid;gap:8px}.maker-branch{display:grid;gap:8px;padding:10px;background:#111713;border:1px solid #435149;border-radius:8px}.maker-branch-head{display:flex;align-items:center;gap:8px}.maker-branch-head>b{flex:none;width:22px;text-align:center;font:700 13px var(--mono);color:var(--accent)}
+.maker-branch input,.maker-branch select{width:100%;min-width:0;background:#1a231d;color:var(--text);border:1px solid #435149;border-radius:7px;padding:9px 10px;font-size:16px}.maker-branch-head .maker-delete{margin:0}
+.maker-branch-stops{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.maker-branch-stops label{font-size:12px;font-weight:400;color:var(--muted)}.maker-branch-stops select{display:block;margin-top:5px}
+.maker-branch .text-btn{justify-self:start;font-size:12px}.maker-branch-add{justify-self:start;padding:9px 14px;font-size:14px}.maker-hint{margin:0;color:var(--muted);font-size:12px;line-height:1.4}
+@media(max-width:560px){.maker-branch-stops{grid-template-columns:1fr}}
 .maker-actions{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:8px;align-items:stretch}
 .maker-primary,.maker-secondary{font-size:14px;line-height:1.2;font-weight:700;padding:11px 15px;border-radius:7px}
 .maker-primary{background:var(--accent);color:#192019;border-color:var(--accent)}.maker-primary:hover{background:#f5ed9b;color:#151c16}.maker-secondary{background:#303c34;border-color:#48564c;color:#f3f5ef}.maker-secondary:hover{background:#415246}
@@ -120,6 +126,7 @@ main{width:min(1330px,100%);margin:auto;padding:43px clamp(16px,4vw,48px) 25px}.
       <div class="maker-field"><span class="maker-label">Form</span><div class="maker-shape-switch" role="group" aria-label="Form des Symbols"><button type="button" class="active" data-maker-shape="circle" aria-pressed="true"><i class="shape-circle"></i>Kreis</button><button type="button" data-maker-shape="diamond" aria-pressed="false"><i class="shape-diamond"></i>Raute</button><button type="button" data-maker-shape="square" aria-pressed="false"><i class="shape-square"></i>Quadrat</button></div></div>
       <div class="maker-field"><span class="maker-label">Farbpalette</span><div class="maker-palette-tabs"><button type="button" data-maker-palette="modern" class="active" aria-pressed="true">1979–2026</button><button type="button" data-maker-palette="classic" aria-pressed="false">1967–1979</button></div><div class="maker-swatches" id="makerSwatches"></div></div>
       <div class="maker-field-row maker-colors"><label>Hintergrund<div class="maker-color-control"><input id="makerBg" type="color" value="#2850ad" aria-label="Hintergrundfarbe"><span id="makerBgHex">#2850AD</span></div></label><label>Schriftfarbe<div class="maker-color-control"><input id="makerFg" type="color" value="#ffffff" aria-label="Schriftfarbe"><span id="makerFgHex">#FFFFFF</span><button id="makerAutoFg" type="button" class="text-btn">Auto</button></div></label></div>
+      <div class="maker-field"><span class="maker-label">Branches</span><p class="maker-hint">Eine Linie kann mehrere Äste mit eigenen Endstationen haben.</p><div id="makerBranches" class="maker-branches"></div><button type="button" id="addBranch" class="maker-branch-add">+ Branch hinzufügen</button></div>
       <div class="maker-actions"><button type="button" id="applyBullet" class="maker-primary">Speichern &amp; aufs Rollband</button><button type="button" id="downloadBullet" class="maker-secondary">PNG herunterladen</button></div>
       <p class="maker-status" id="makerStatus" role="status" aria-live="polite"></p>
     </div>
@@ -343,6 +350,7 @@ const EN={
 "Form":"Shape","Form des Symbols":"Symbol shape","Kreis":"Circle","Raute":"Diamond","Quadrat":"Square","Farbpalette":"Colour palette",
 "Hintergrund":"Background","Hintergrundfarbe":"Background colour","Schriftfarbe":"Text colour","Auto":"Auto",
 "Speichern & aufs Rollband":"Save & put on rollsign","Änderungen speichern & aufs Rollband":"Save changes & put on rollsign","PNG herunterladen":"Download PNG",
+"Eine Linie kann mehrere Äste mit eigenen Endstationen haben.":"A route can have several branches, each with its own terminals.","+ Branch hinzufügen":"+ Add branch","Name des Branch (optional)":"Branch name (optional)","Branch entfernen":"Remove branch","Nord / West":"North / West","Süd / Ost":"South / East","Ziele vom Rollband übernehmen":"Use destinations from the sign",
 "Meine Bullets":"My bullets","gespeichert":"saved","Noch keine eigenen Bullets gespeichert.":"No custom bullets saved yet.",
 "Linien & historische Varianten":"Routes & historical variants","Linie, Bahnhof oder Ziel suchen…":"Search route, station or destination…","Archiv durchsuchen":"Search the archive","Keine passende Linie gefunden.":"No matching route found.",
 "Hinweise & Quellen":"Notes & sources",
@@ -449,11 +457,14 @@ function adjacent(v,dir){return cycle(terminals,terminals.findIndex(t=>stationKe
 function renderSign(instant=false){const r=selected(),a=list(),at=v=>terminals.findIndex(x=>stationKey(x)===stationKey(v));
 reels.north(terminals,at(north),instant);reels.south(terminals,at(south),instant);reels.route(a,Math.max(0,a.findIndex(x=>x.id===r.id)),instant);
 $("nMain").textContent=stationText(north);$("sMain").textContent=stationText(south);$("routeMain").textContent=r.symbol+" · "+labelOf(r)+" · "+r.via;
-$("signIndex").textContent=String(Math.max(1,a.findIndex(x=>x.id===r.id)+1)).padStart(2,"0")+" / "+String(a.length).padStart(2,"0");$("northSelect").value=stationKey(north);$("southSelect").value=stationKey(south);$("routeSelect").value=routeId;queueHash();}
-function renderControls(){const r=selected(),rs=list(),gs=groups();$("year").value=year;$("yearBig").textContent=year;$("year").setAttribute("aria-valuetext",String(year));document.querySelectorAll("[data-year]").forEach(b=>b.classList.toggle("active",Number(b.dataset.year)===year));$("activeOnly").classList.toggle("active",!all);$("allRoutes").classList.toggle("active",all);$("linked").classList.toggle("active",!manual);$("manual").classList.toggle("active",manual);$("routeCount").textContent=gs.length+" "+t("Linien");const own=R.filter(x=>x.custom);$("customRouteSection").hidden=!own.length;$("customRouteGrid").innerHTML=own.map(x=>'<button class="route-btn '+(x.id===r.id?"active":"")+'" data-custom-route="'+esc(x.id)+'" title="'+esc(labelOf(x))+'" aria-label="'+t("Eigener Bullet")+' '+esc(x.symbol)+'">'+bullet(x)+'</button>').join("");$("routeGrid").innerHTML=gs.map(g=>{const alternatives=rs.filter(x=>group(x)===g),v=group(r)===g?r:alternatives.find(x=>inYear(x,year))||alternatives[0];return '<button class="route-btn '+(group(r)===g?"active ":"")+(!alternatives.some(x=>historicalInYear(x,year))?"historical":"")+'" data-group="'+esc(g)+'" aria-label="'+t("Linie")+' '+esc(g)+'" title="'+t("Linie")+' '+esc(g)+'">'+bullet(v)+'</button>'}).join("");$("variants").innerHTML=rs.filter(x=>group(x)===group(r)).map(x=>'<button class="variant-btn '+(x.id===r.id?"active":"")+'" data-id="'+esc(x.id)+'">'+bullet(x,'variant-bullet')+'<span>'+esc(x.north[0])+' – '+esc(x.south[0])+' · '+esc(x.via)+(all||x.color.startsWith('v')?' <small>'+years(x)+(x.color.startsWith('v')?' · '+t("historische Farbe"):'')+'</small>':'')+'</span>'+'</button>').join("");$("routeSelect").innerHTML=rs.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.custom?t("Eigene")+" · "+x.symbol:group(x))+' · '+esc(x.south[0])+(x.color.startsWith('v')?' · '+t("historische Farbe"):'')+(all?' ('+years(x)+')':'')+'</option>').join("");$("routeSelect").value=routeId;
+$("signIndex").textContent=String(Math.max(1,a.findIndex(x=>x.id===r.id)+1)).padStart(2,"0")+" / "+String(a.length).padStart(2,"0");$("northSelect").value=stationKey(north);$("southSelect").value=stationKey(south);$("routeSelect").value=routeId;followSign();queueHash();}
+function renderControls(){const r=selected(),rs=list(),gs=groups();$("year").value=year;$("yearBig").textContent=year;$("year").setAttribute("aria-valuetext",String(year));document.querySelectorAll("[data-year]").forEach(b=>b.classList.toggle("active",Number(b.dataset.year)===year));$("activeOnly").classList.toggle("active",!all);$("allRoutes").classList.toggle("active",all);$("linked").classList.toggle("active",!manual);$("manual").classList.toggle("active",manual);$("routeCount").textContent=gs.length+" "+t("Linien");const own=R.filter(isHead);$("customRouteSection").hidden=!own.length;$("customRouteGrid").innerHTML=own.map(x=>'<button class="route-btn '+(x.id===group(r)?"active":"")+'" data-custom-route="'+esc(x.id)+'" title="'+esc(labelOf(x))+'" aria-label="'+t("Eigener Bullet")+' '+esc(x.symbol)+'">'+bullet(x)+'</button>').join("");$("routeGrid").innerHTML=gs.map(g=>{const alternatives=rs.filter(x=>group(x)===g),v=group(r)===g?r:alternatives.find(x=>inYear(x,year))||alternatives[0];return '<button class="route-btn '+(group(r)===g?"active ":"")+(!alternatives.some(x=>historicalInYear(x,year))?"historical":"")+'" data-group="'+esc(g)+'" aria-label="'+t("Linie")+' '+esc(g)+'" title="'+t("Linie")+' '+esc(g)+'">'+bullet(v)+'</button>'}).join("");$("variants").innerHTML=rs.filter(x=>group(x)===group(r)).map(x=>'<button class="variant-btn '+(x.id===r.id?"active":"")+'" data-id="'+esc(x.id)+'">'+bullet(x,'variant-bullet')+'<span>'+esc(x.north[0])+' – '+esc(x.south[0])+' · '+esc(x.via)+(all||x.color.startsWith('v')?' <small>'+years(x)+(x.color.startsWith('v')?' · '+t("historische Farbe"):'')+'</small>':'')+'</span>'+'</button>').join("");$("routeSelect").innerHTML=rs.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.custom?t("Eigene")+" · "+x.symbol:group(x))+' · '+esc(x.south[0])+(x.custom&&x.via!==DEFAULT_VIA?' · '+esc(x.via):'')+(x.color.startsWith('v')?' · '+t("historische Farbe"):'')+(all?' ('+years(x)+')':'')+'</option>').join("");$("routeSelect").value=routeId;
 $("info").innerHTML='<div class="info-title">'+bullet(r)+'<div><h3>'+esc(labelOf(r))+'</h3><p>'+esc(r.via)+' · '+years(r)+'</p></div></div><p class="info-detail">'+esc(descOf(r))+'</p>'+(!historicalInYear(r,year)?'<p class="info-detail">'+t("Historische Variante – außerhalb des gewählten Betriebsjahres.")+'</p>':!inYear(r,year)?'<p class="info-detail">'+t("Unterjährige Variante – in diesem Jahr eingestellt oder geändert.")+'</p>':'');$("yearNote").textContent=(lang==="en"?NOTES_EN:NOTES)[year]||(t("Stand")+" "+year+" · "+t("Reguläre Linien und ausgewählte Zielvarianten."));}
 function renderArchive(){const q=$("search").value.trim().toLowerCase(),a=R.filter(x=>!x.custom&&[group(x),x.label,x.via,...x.north,...x.south,years(x),x.desc,descOf(x)].join(" ").toLowerCase().includes(q));$("archiveGrid").innerHTML=a.map(r=>'<button class="archive-card" data-archive="'+esc(r.id)+'">'+bullet(r)+'<div><strong>'+esc(r.label)+' · '+esc(r.via)+'</strong><small>'+esc(r.north[0])+' – '+esc(r.south[0])+'</small><small class="years">'+years(r)+'</small></div></button>').join("");$("empty").hidden=a.length!==0;}
-function setRoute(id,dir=1,forceLinked=false){const r=R.find(x=>x.id===id);if(!r)return;routeId=id;if(!manual||forceLinked){north=r.north;south=r.south}renderControls();renderSign();}
+function setRoute(id,dir=1,forceLinked=false){const r=R.find(x=>x.id===id);if(!r)return;
+ // Beim Wechsel zwischen Branches derselben eigenen Linie gehen die Endstationen immer mit.
+ if(r.custom&&id!==routeId&&group(r)===group(selected()))forceLinked=true;
+ routeId=id;if(!manual||forceLinked){north=r.north;south=r.south}renderControls();renderSign();}
 function setYear(y){year=Math.min(2026,Math.max(1967,Number(y)));const old=selected();if(!all&&!historicalInYear(old,year)){let r=list().find(x=>group(x)===group(old)&&inYear(x,year))||list().find(x=>group(x)===group(old))||list()[0];if(r){routeId=r.id;if(!manual){north=r.north;south=r.south}}}renderControls();renderSign();}
 function setManual(v){manual=v;if(!v){const r=selected();north=r.north;south=r.south}renderControls();renderSign();}
 function step(which,dir){if(which==="route"){const a=list(),idx=a.findIndex(r=>r.id===routeId);const r=cycle(a,idx,dir);if(r)setRoute(r.id,dir);return}manual=true;if(which==="north")north=adjacent(north,dir);else south=adjacent(south,dir);renderControls();renderSign()}
@@ -461,7 +472,7 @@ function setAll(value){all=value;if(!all&&!historicalInYear(selected(),year)){co
 function stopAuto(){if(auto){clearInterval(auto);auto=null}$("auto").classList.remove("on");$("playIcon").textContent="▶";}
 function toggleAuto(){if(auto){stopAuto();return}auto=setInterval(()=>step("route",1),2600);$("auto").classList.add("on");$("playIcon").textContent="Ⅱ";}
 function init(){reels={north:makeReel("northWindow",destination,stationKey,.92),south:makeReel("southWindow",destination,stationKey,.92),route:makeReel("routeWindow",routeFace,r=>r.id,.97)};const opts=terminals.map(t=>'<option value="'+esc(stationKey(t))+'">'+esc(stationText(t))+'</option>').join("");$("northSelect").innerHTML=opts;$("southSelect").innerHTML=opts;renderControls();renderSign();renderArchive();
-$("year").addEventListener("input",e=>setYear(e.target.value));document.querySelectorAll("[data-year]").forEach(b=>b.onclick=()=>setYear(b.dataset.year));$("today").onclick=()=>setYear(2026);$("activeOnly").onclick=()=>setAll(false);$("allRoutes").onclick=()=>setAll(true);$("linked").onclick=()=>setManual(false);$("manual").onclick=()=>setManual(true);$("routeGrid").onclick=e=>{const b=e.target.closest("[data-group]");if(b){const a=list().filter(x=>group(x)===b.dataset.group);setRoute((a.find(x=>inYear(x,year))||a[0]).id)}};$("variants").onclick=e=>{const b=e.target.closest("[data-id]");if(b)setRoute(b.dataset.id)};$("routeSelect").onchange=e=>setRoute(e.target.value);
+$("year").addEventListener("input",e=>setYear(e.target.value));document.querySelectorAll("[data-year]").forEach(b=>b.onclick=()=>setYear(b.dataset.year));$("today").onclick=()=>setYear(2026);$("activeOnly").onclick=()=>setAll(false);$("allRoutes").onclick=()=>setAll(true);$("linked").onclick=()=>setManual(false);$("manual").onclick=()=>setManual(true);$("routeGrid").onclick=e=>{const b=e.target.closest("[data-group]");if(b){const a=list().filter(x=>group(x)===b.dataset.group);setRoute((a.find(x=>inYear(x,year))||a[0]).id)}};$("variants").onclick=e=>{const b=e.target.closest("[data-id]");if(b)setRoute(b.dataset.id,1,Boolean(R.find(x=>x.id===b.dataset.id)?.custom))};$("routeSelect").onchange=e=>setRoute(e.target.value);
 for(const [id,k] of [["northSelect","north"],["southSelect","south"]])$(id).onchange=e=>{manual=true;const t=terminals.find(t=>stationKey(t)===e.target.value);if(k==="north")north=t;else south=t;renderControls();renderSign()};
 document.querySelectorAll("[data-reel]").forEach(b=>{b.onclick=()=>step(b.dataset.reel,Number(b.dataset.dir))});
 for(const [id,which] of [["northWindow","north"],["southWindow","south"],["routeWindow","route"]]){const e=$(id);let last=0,start=null;const arm=on=>e.classList.toggle("armed",on);
@@ -489,14 +500,39 @@ const MAKER_STORAGE="nyc-rollsign-custom-v1";
 const MAKER_MAX=40;
 const paletteModern=[["Rot","red"],["Grün","green"],["Violett","purple"],["Blau","blue"],["Orange","orange"],["Hellgrün","lime"],["Braun","brown"],["Grau","gray"],["Gelb","yellow"],["Shuttle","shuttle"],["Türkis","turquoise"]];
 const paletteClassic=[["Orange","vOrange"],["Rot","vRed"],["Türkis","vCyan"],["Magenta","vMagenta"],["Schwarz","vBlack"],["Gelb","vYellow"],["Blau","vBlue"],["Grün","vGreen"]];
+const BRANCH_MAX=8,DEFAULT_VIA="Custom Route",CUSTOM_DESC="Ein von dir gestalteter Bullet. Keine historische Linie.";
 let makerShape="circle",makerPalette="modern",editingBullet=null;
+// Branches im Editor. Ein einzelner, unberührter Branch folgt den Zielen auf dem Schild.
+let makerBranches=[],branchesTouched=false,activeBranch=0;
+// Jeder Branch ist ein eigener Eintrag in R; der erste trägt die ID des Bullets, alle teilen sich die Gruppe.
+const isHead=r=>Boolean(r.custom)&&r.id===r.group;
+const isOwned=r=>isHead(r)&&!r.shared;
+const branchesOf=r=>R.filter(x=>x.custom&&x.group===r.group);
+const cleanBranchName=v=>String(v??"").trim().slice(0,30);
+const branchKey=r=>[r.via===DEFAULT_VIA?"":r.via,stationKey(r.north),stationKey(r.south)].join("\n");
+const newBulletId=()=>"custom-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8);
+function customRoutes(id,face,branches,extra={}){return branches.map((b,i)=>({...face,...extra,id:i?id+"_"+(i+1):id,group:id,custom:true,color:"custom",diamond:face.shape==="diamond",via:b.name||DEFAULT_VIA,north:[...b.north],south:[...b.south],start:1967,end:2026,desc:CUSTOM_DESC}))}
+function parseBranches(arr){return (Array.isArray(arr)?arr:[]).slice(0,BRANCH_MAX).map(b=>({name:cleanBranchName(b?.name),north:findStation(b?.northKey),south:findStation(b?.southKey)})).filter(b=>b.north&&b.south)}
+const toDraft=r=>({name:r.custom&&r.via!==DEFAULT_VIA?r.via:"",north:r.north,south:r.south});
+function followSign(){
+ if(branchesTouched||makerBranches.length!==1)return;
+ makerBranches[0].north=north;makerBranches[0].south=south;const row=$("makerBranches").firstElementChild;
+ if(row){row.querySelector('[data-stop="north"]').value=stationKey(north);row.querySelector('[data-stop="south"]').value=stationKey(south)}
+}
+function drawBranches(){
+ const opts=terminals.map(x=>'<option value="'+esc(stationKey(x))+'">'+esc(stationText(x))+'</option>').join(""),many=makerBranches.length>1;
+ $("makerBranches").innerHTML=makerBranches.map((b,i)=>'<div class="maker-branch" data-branch="'+i+'"><div class="maker-branch-head"><b>'+(i+1)+'</b><input type="text" maxlength="30" autocomplete="off" value="'+esc(b.name)+'" placeholder="'+t("Name des Branch (optional)")+'" aria-label="'+t("Name des Branch (optional)")+'">'+(many?'<button type="button" class="maker-delete" data-remove-branch title="'+t("Branch entfernen")+'" aria-label="'+t("Branch entfernen")+' '+(i+1)+'">×</button>':'')+'</div><div class="maker-branch-stops"><label>'+t("Nord / West")+'<select data-stop="north">'+opts+'</select></label><label>'+t("Süd / Ost")+'<select data-stop="south">'+opts+'</select></label></div>'+(many||branchesTouched?'<button type="button" class="text-btn" data-from-sign>'+t("Ziele vom Rollband übernehmen")+'</button>':'')+'</div>').join("");
+ [...$("makerBranches").children].forEach((row,i)=>{for(const k of ["north","south"])row.querySelector('[data-stop="'+k+'"]').value=stationKey(makerBranches[i][k])});
+ $("addBranch").hidden=makerBranches.length>=BRANCH_MAX;
+}
+function setBranches(arr,active=0){makerBranches=arr;branchesTouched=arr.length>1;activeBranch=active;drawBranches()}
 function safeHex(v,fallback){return typeof v==="string"&&/^#[a-f0-9]{6}$/i.test(v)?v.toLowerCase():fallback}
 function cleanSymbol(v){return Array.from(String(v??"").toUpperCase().replace(/\s/g,"")).slice(0,3).join("")}
 function colorContrast(hex){const p=hex.slice(1).match(/.{2}/g).map(x=>parseInt(x,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);return p[0]*.2126+p[1]*.7152+p[2]*.0722>.179?"#101510":"#ffffff"}
 function setMakerStatus(s){$("makerStatus").textContent=t(s)}
 function draftBullet(){
  const symbol=cleanSymbol($("makerSymbol").value)||"N";
- return {custom:true,symbol,label:$("makerName").value.trim().slice(0,40)||DEFAULT_LABEL,via:"Custom Route",bg:safeHex($("makerBg").value,"#2850ad"),fg:safeHex($("makerFg").value,"#ffffff"),shape:makerShape,diamond:makerShape==="diamond",color:"custom"}
+ return {custom:true,symbol,label:$("makerName").value.trim().slice(0,40)||DEFAULT_LABEL,via:DEFAULT_VIA,bg:safeHex($("makerBg").value,"#2850ad"),fg:safeHex($("makerFg").value,"#ffffff"),shape:makerShape,diamond:makerShape==="diamond",color:"custom"}
 }
 function drawMaker(){
  const v=draftBullet();$("makerPreview").innerHTML=bullet(v,"maker-live-bullet");$("makerPreviewLabel").textContent=labelOf(v);$("makerPreviewHex").textContent=v.bg.toUpperCase();$("makerBgHex").textContent=v.bg.toUpperCase();$("makerFgHex").textContent=v.fg.toUpperCase();
@@ -515,39 +551,40 @@ function restoreSaved(){
    const symbol=cleanSymbol(item.symbol);if(!symbol)continue;
    const shape=["circle","diamond","square"].includes(item.shape)?item.shape:"circle";
    const n=findStation(item.northKey)||R[0].north,s=findStation(item.southKey)||R[0].south;
-   R.push({id:item.id,group:item.id,symbol,label:String(item.label||DEFAULT_LABEL).slice(0,40),via:"Custom Route",custom:true,color:"custom",shape,diamond:shape==="diamond",bg:safeHex(item.bg,"#2850ad"),fg:safeHex(item.fg,"#ffffff"),north:n,south:s,start:1967,end:2026,desc:"Ein von dir gestalteter Bullet. Keine historische Linie."});
+   const branches=parseBranches(item.branches);
+   R.push(...customRoutes(item.id,{symbol,label:String(item.label||DEFAULT_LABEL).slice(0,40),shape,bg:safeHex(item.bg,"#2850ad"),fg:safeHex(item.fg,"#ffffff")},branches.length?branches:[{name:"",north:n,south:s}]));
   }
  }catch(e){}
 }
 function findStation(k){if(k==="Rockaway Pkwy–Canarsie|Brooklyn")k="Canarsie–Rockaway Pkwy|Brooklyn";return terminals.find(x=>stationKey(x)===k)}
 function saveCustomStorage(){
- try{localStorage.setItem(MAKER_STORAGE,JSON.stringify(R.filter(x=>x.custom&&!x.shared).map(r=>({id:r.id,symbol:r.symbol,label:r.label,bg:r.bg,fg:r.fg,shape:r.shape,northKey:stationKey(r.north),southKey:stationKey(r.south)}))));return true;}catch(e){return false;}
+ try{localStorage.setItem(MAKER_STORAGE,JSON.stringify(R.filter(isOwned).map(r=>({id:r.id,symbol:r.symbol,label:r.label,bg:r.bg,fg:r.fg,shape:r.shape,northKey:stationKey(r.north),southKey:stationKey(r.south),branches:branchesOf(r).map(b=>({name:toDraft(b).name,northKey:stationKey(b.north),southKey:stationKey(b.south)}))}))));return true;}catch(e){return false;}
 }
 function drawCollection(){
- const owned=R.filter(x=>x.custom&&!x.shared);$("makerCount").textContent=owned.length+" "+t("gespeichert");$("makerEmpty").hidden=owned.length>0;
- $("makerCollection").innerHTML=owned.map(r=>'<div class="maker-card '+(editingBullet===r.id?"editing":"")+'"><button type="button" data-load-bullet="'+esc(r.id)+'" class="maker-card-load" title="'+t("Bearbeiten und anzeigen")+'">'+bullet(r,"collection-bullet")+'<span><strong>'+esc(r.symbol)+'</strong><small>'+esc(labelOf(r))+'</small></span></button><button type="button" data-delete-bullet="'+esc(r.id)+'" class="maker-delete" title="'+t("Bullet löschen")+'" aria-label="'+t("Bullet löschen")+': '+esc(r.symbol)+'">×</button></div>').join("");
+ const owned=R.filter(isOwned);$("makerCount").textContent=owned.length+" "+t("gespeichert");$("makerEmpty").hidden=owned.length>0;
+ $("makerCollection").innerHTML=owned.map(r=>'<div class="maker-card '+(editingBullet===r.id?"editing":"")+'"><button type="button" data-load-bullet="'+esc(r.id)+'" class="maker-card-load" title="'+t("Bearbeiten und anzeigen")+'">'+bullet(r,"collection-bullet")+'<span><strong>'+esc(r.symbol)+'</strong><small>'+esc(labelOf(r))+'</small>'+(branchesOf(r).length>1?'<small>'+branchesOf(r).length+' Branches</small>':'')+'</span></button><button type="button" data-delete-bullet="'+esc(r.id)+'" class="maker-delete" title="'+t("Bullet löschen")+'" aria-label="'+t("Bullet löschen")+': '+esc(r.symbol)+'">×</button></div>').join("");
 }
 function resetEditor(){
- editingBullet=null;makerShape="circle";makerPalette="modern";$("makerSymbol").value="N";$("makerName").value="";$("makerBg").value="#2850ad";$("makerFg").value="#ffffff";setMakerStatus("");drawMaker();drawCollection();
+ editingBullet=null;makerShape="circle";makerPalette="modern";$("makerSymbol").value="N";$("makerName").value="";$("makerBg").value="#2850ad";$("makerFg").value="#ffffff";setBranches([{name:"",north,south}]);setMakerStatus("");drawMaker();drawCollection();
 }
 function loadEditor(r,edit=false){
- editingBullet=edit?r.id:null;makerShape=r.diamond?"diamond":r.shape==="square"?"square":"circle";
+ const all=r.custom?branchesOf(r):[r];setBranches(all.map(toDraft),Math.max(0,all.indexOf(r)));
+ editingBullet=edit?group(r):null;makerShape=r.diamond?"diamond":r.shape==="square"?"square":"circle";
  $("makerSymbol").value=cleanSymbol(r.symbol)||"N";$("makerName").value=r.custom&&r.label===DEFAULT_LABEL?"":r.label.slice(0,40);
  $("makerBg").value=r.custom?r.bg:COLORS[r.color];$("makerFg").value=r.custom?r.fg:defaultTextColor(r.color);
  makerPalette=r.color.startsWith("v")?"classic":"modern";setMakerStatus(edit?"Bullet zum Bearbeiten geladen.":"Aktuelle Linienkennung als Vorlage übernommen.");drawMaker();drawCollection();
 }
 function applyMaker(){
  const symbol=cleanSymbol($("makerSymbol").value);if(!symbol){setMakerStatus("Bitte gib ein Symbol ein.");$("makerSymbol").focus();return;}
- const owned=R.filter(x=>x.custom&&!x.shared),current=editingBullet&&R.find(r=>r.id===editingBullet&&r.custom);
+ const owned=R.filter(isOwned),current=editingBullet&&R.find(r=>r.id===editingBullet&&r.custom);
  if((!current||current.shared)&&owned.length>=MAKER_MAX){setMakerStatus("Maximal 40 eigene Bullets. Lösche zuerst einen Entwurf.");return;}
- const v=draftBullet(),id=current?current.id:"custom-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8);
- const r={...v,id,group:id,north:[...north],south:[...south],start:1967,end:2026,desc:"Ein von dir gestalteter Bullet. Keine historische Linie."};
- if(current){R.splice(R.indexOf(current),1,r)}else R.push(r);
- editingBullet=id;const persisted=saveCustomStorage();stopAuto();manual=true;setRoute(id,1,true);drawMaker();drawCollection();setMakerStatus(persisted?"Gespeichert und aufs Rollband gesetzt!":"Aufs Rollband gesetzt; lokales Speichern ist in diesem Browser nicht verfügbar.");
+ const id=current?current.id:newBulletId(),entries=customRoutes(id,draftBullet(),makerBranches.map(b=>({...b,name:cleanBranchName(b.name)})));
+ if(current)R.splice(R.indexOf(current),branchesOf(current).length,...entries);else R.push(...entries);
+ editingBullet=id;const persisted=saveCustomStorage();stopAuto();manual=true;setRoute((entries[activeBranch]||entries[0]).id,1,true);drawMaker();drawCollection();setMakerStatus(persisted?"Gespeichert und aufs Rollband gesetzt!":"Aufs Rollband gesetzt; lokales Speichern ist in diesem Browser nicht verfügbar.");
  document.querySelector(".main-panel").scrollIntoView({behavior:"smooth",block:"start"});
 }
 function removeMaker(id){
- const i=R.findIndex(r=>r.custom&&r.id===id);if(i<0)return;R.splice(i,1);if(routeId===id){manual=false;const fallback=R.find(r=>!r.custom&&group(r)==="A"&&inYear(r,year))||R.find(r=>!r.custom&&historicalInYear(r,year))||R[0];setRoute(fallback.id)}if(editingBullet===id)resetEditor();const persisted=saveCustomStorage();renderControls();renderSign();drawCollection();setMakerStatus(persisted?"Bullet gelöscht.":"Bullet aus dieser Sitzung entfernt.");
+ const i=R.findIndex(r=>r.custom&&r.id===id);if(i<0)return;const gone=branchesOf(R[i]).map(r=>r.id);R.splice(i,gone.length);if(gone.includes(routeId)){manual=false;const fallback=R.find(r=>!r.custom&&group(r)==="A"&&inYear(r,year))||R.find(r=>!r.custom&&historicalInYear(r,year))||R[0];setRoute(fallback.id)}if(editingBullet===id)resetEditor();const persisted=saveCustomStorage();renderControls();renderSign();drawCollection();setMakerStatus(persisted?"Bullet gelöscht.":"Bullet aus dieser Sitzung entfernt.");
 }
 // Zeichnet einen Bullet in ein gedachtes 1024er-Quadrat, skaliert auf size und zentriert auf cx/cy.
 function paintBullet(ctx,b,cx,cy,size){
@@ -580,13 +617,14 @@ const faceOf=r=>({symbol:r.symbol,bg:r.custom?r.bg:COLORS[r.color],fg:r.custom?r
 let signStatusTimer=0;
 function setSignStatus(s){$("signStatus").textContent=t(s);clearTimeout(signStatusTimer);signStatusTimer=setTimeout(()=>{$("signStatus").textContent=""},4000)}
 
-// Teilbare Links: #Jahr/Linie, z. B. #1967/NX. Optional ?n=&s= (freie Ziele), &all=1, bei eigenen Bullets &sym=&bg=&fg=&shape=&name=
+// Teilbare Links: #Jahr/Linie, z. B. #1967/NX. Optional ?n=&s= (freie Ziele), &all=1, bei eigenen Bullets &sym=&bg=&fg=&shape=&name= und je Branch ein &br=Name~Nord~Süd, &bi= ist der gezeigte
 let hashTimer=0,hashReady=false;
 function buildHash(){
  const r=selected(),p=new URLSearchParams();
  if(stationKey(north)!==stationKey(r.north)||stationKey(south)!==stationKey(r.south)||r.custom){p.set("n",stationKey(north));p.set("s",stationKey(south))}
  if(all)p.set("all","1");
- if(r.custom){const f=faceOf(r);p.set("sym",f.symbol);p.set("bg",f.bg.slice(1));p.set("fg",f.fg.slice(1));p.set("shape",f.shape);if(r.label!==DEFAULT_LABEL)p.set("name",r.label)}
+ if(r.custom){const f=faceOf(r);p.set("sym",f.symbol);p.set("bg",f.bg.slice(1));p.set("fg",f.fg.slice(1));p.set("shape",f.shape);if(r.label!==DEFAULT_LABEL)p.set("name",r.label);
+  const bs=branchesOf(r);if(bs.length>1||r.via!==DEFAULT_VIA){bs.forEach(b=>p.append("br",[toDraft(b).name.replace(/~/g,"-"),stationKey(b.north),stationKey(b.south)].join("~")));if(bs.indexOf(r)>0)p.set("bi",String(bs.indexOf(r)+1))}}
  const q=p.toString();return "#"+year+"/"+(r.custom?"custom":encodeURIComponent(r.id))+(q?"?"+q:"");
 }
 function writeHash(){clearTimeout(hashTimer);try{history.replaceState(null,"",buildHash())}catch(e){}}
@@ -599,8 +637,11 @@ function readHash(instant){
  if(name==="custom"){
   const symbol=cleanSymbol(p.get("sym"));if(!symbol)return;
   const bg=safeHex("#"+p.get("bg"),"#2850ad"),fg=safeHex("#"+p.get("fg"),"#ffffff"),label=(p.get("name")||"").trim().slice(0,40)||DEFAULT_LABEL;
-  r=R.find(x=>x.custom&&x.symbol===symbol&&x.label===label&&x.bg===bg&&x.fg===fg&&faceOf(x).shape===shape);
-  if(!r){const id="custom-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8);r={id,group:id,symbol,label,via:"Custom Route",custom:true,shared:true,color:"custom",shape,diamond:shape==="diamond",bg,fg,north:n||R[0].north,south:s||R[0].south,start:1967,end:2026,desc:"Ein von dir gestalteter Bullet. Keine historische Linie."};R.push(r)}
+  const branches=parseBranches(p.getAll("br").map(x=>{const [name,northKey,southKey]=x.split("~");return {name,northKey,southKey}}));
+  const face={symbol,label,shape,bg,fg},fresh=customRoutes(newBulletId(),face,branches.length?branches:[{name:"",north:n||R[0].north,south:s||R[0].south}],{shared:true});
+  const want=fresh.map(branchKey).join("\n\n").replace(/~/g,"-");
+  const same=R.find(x=>isHead(x)&&x.symbol===symbol&&x.label===label&&x.bg===bg&&x.fg===fg&&faceOf(x).shape===shape&&(!branches.length||branchesOf(x).map(branchKey).join("\n\n").replace(/~/g,"-")===want));
+  if(!same)R.push(...fresh);const found=same?branchesOf(same):fresh;r=found[Number(p.get("bi"))-1]||found[0];
  }else{
   const own=R.filter(x=>!x.custom),exact=own.find(x=>x.id===name),same=own.filter(x=>group(x).toLowerCase()===name.toLowerCase());
   r=exact&&(p.has("all")||historicalInYear(exact,y))?exact:same.find(x=>inYear(x,y))||same.find(x=>historicalInYear(x,y))||exact||same[0];if(!r)return;
@@ -622,7 +663,7 @@ function collectTexts(){
 }
 function applyLang(){
  document.documentElement.lang=lang;staticTexts.forEach(f=>f());$("lang").textContent=lang==="de"?"EN":"DE";$("lang").setAttribute("aria-label",lang==="de"?"Switch to English":"Auf Deutsch umschalten");
- $("sound").textContent=t(sound?"Ton an":"Ton aus");setMakerStatus("");renderControls();renderSign(true);renderArchive();drawMaker();drawCollection();
+ $("sound").textContent=t(sound?"Ton an":"Ton aus");setMakerStatus("");renderControls();renderSign(true);renderArchive();drawMaker();drawBranches();drawCollection();
 }
 function exportMaker(){
  if(!cleanSymbol($("makerSymbol").value)){setMakerStatus("Bitte gib ein Symbol ein.");$("makerSymbol").focus();return;}
@@ -631,7 +672,12 @@ function exportMaker(){
  try{const a=document.createElement("a");a.href=c.toDataURL("image/png");a.download="NYC-Bullet-"+(b.symbol.replace(/[^A-Z0-9]/g,"")||"custom")+"-"+b.bg.slice(1)+".png";document.body.appendChild(a);a.click();a.remove();setMakerStatus("PNG mit transparentem Hintergrund erstellt.");}catch(e){setMakerStatus("Der PNG-Download ist in diesem Browser nicht möglich.")}
 }
 function initMaker(){
- drawMaker();drawCollection();
+ setBranches([{name:"",north,south}]);drawMaker();drawCollection();
+ const rowOf=e=>Number(e.target.closest("[data-branch]")?.dataset.branch??-1);
+ $("makerBranches").oninput=e=>{const i=rowOf(e);if(i>=0&&e.target.type==="text"){makerBranches[i].name=e.target.value;activeBranch=i}};
+ $("makerBranches").onchange=e=>{const k=e.target.dataset.stop,i=rowOf(e);if(!k||i<0)return;makerBranches[i][k]=findStation(e.target.value);activeBranch=i;if(!branchesTouched){branchesTouched=true;drawBranches();$("makerBranches").children[i].querySelector('[data-stop="'+k+'"]').focus()}};
+ $("makerBranches").onclick=e=>{const i=rowOf(e);if(i<0)return;if(e.target.closest("[data-remove-branch]")){makerBranches.splice(i,1);if(activeBranch>=i&&activeBranch>0)activeBranch--;drawBranches()}else if(e.target.closest("[data-from-sign]")){Object.assign(makerBranches[i],{north,south});activeBranch=i;drawBranches()}};
+ $("addBranch").onclick=()=>{if(makerBranches.length>=BRANCH_MAX)return;const last=makerBranches[makerBranches.length-1];makerBranches.push({name:"",north:last.north,south:last.south});branchesTouched=true;activeBranch=makerBranches.length-1;drawBranches();$("makerBranches").lastElementChild.querySelector("input").focus()};
  $("makerSymbol").oninput=e=>{e.target.value=cleanSymbol(e.target.value);drawMaker()};$("makerName").oninput=drawMaker;$("makerBg").oninput=drawMaker;$("makerFg").oninput=drawMaker;
  document.querySelectorAll("[data-maker-shape]").forEach(b=>b.onclick=()=>{makerShape=b.dataset.makerShape;drawMaker()});
  document.querySelectorAll("[data-maker-palette]").forEach(b=>b.onclick=()=>{makerPalette=b.dataset.makerPalette;drawMaker()});
